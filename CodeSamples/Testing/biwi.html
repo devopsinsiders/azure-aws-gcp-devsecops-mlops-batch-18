@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Biwi Is The Best ❤️</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    font-family: 'Georgia', serif;
+    background: linear-gradient(135deg, #ff0844, #ff6b81, #8e44ad);
+    color: white;
+    text-align: center;
+}
+
+.container {
+    padding: 35px 20px;
+    width: 90%;
+    max-width: 500px;
+    border: 2px solid rgba(255,255,255,0.5);
+    border-radius: 30px;
+    background: rgba(255,255,255,0.15);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 0 40px rgba(0,0,0,0.2);
+    z-index: 2;
+    animation: appear 1.5s ease;
+}
+
+h1 {
+    font-size: 42px;
+    margin-bottom: 20px;
+    text-shadow: 0 0 15px #ff003c;
+}
+
+.big-heart {
+    font-size: 100px;
+    animation: heartbeat 1s infinite;
+    margin: 20px;
+}
+
+p {
+    font-size: 21px;
+    line-height: 1.7;
+    margin: 15px 0;
+}
+
+.highlight {
+    font-size: 28px;
+    font-weight: bold;
+    color: #fff4a3;
+}
+
+button {
+    margin-top: 20px;
+    padding: 15px 30px;
+    border: none;
+    border-radius: 30px;
+    background: white;
+    color: #ff1744;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+button:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 25px white;
+}
+
+#message {
+    display: none;
+    margin-top: 25px;
+    font-size: 23px;
+    color: #fff4a3;
+}
+
+.floating-heart {
+    position: absolute;
+    bottom: -50px;
+    font-size: 25px;
+    animation: floatUp 7s linear infinite;
+    opacity: 0.8;
+    pointer-events: none;
+}
+
+@keyframes heartbeat {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.2); }
+}
+
+@keyframes floatUp {
+    0% {
+        transform: translateY(0) rotate(0deg);
+        opacity: 0;
+    }
+    20% { opacity: 1; }
+    100% {
+        transform: translateY(-110vh) rotate(360deg);
+        opacity: 0;
+    }
+}
+
+@keyframes appear {
+    from {
+        opacity: 0;
+        transform: scale(0.7);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>My Biwi Is The Best! ❤️</h1>
+
+    <div class="big-heart">💖</div>
+
+    <p>
+        दुनिया की सबसे प्यारी,<br>
+        सबसे खूबसूरत और सबसे खास...
+    </p>
+
+    <div class="highlight">
+        मेरी प्यारी Biwi! 👸
+    </div>
+
+    <p>
+        You are my happiness,<br>
+        my love, my life and my world. 🥰
+    </p>
+
+    <button onclick="showLove()">
+        Click For Surprise ❤️
+    </button>
+
+    <div id="message">
+        I LOVE YOU MERI JAAN! 💋❤️<br>
+        You are the BEST wife in the universe! 🌍
+    </div>
+</div>
+
+<script>
+function showLove() {
+    document.getElementById("message").style.display = "block";
+
+    for (let i = 0; i < 30; i++) {
+        createHeart();
+    }
+}
+
+function createHeart() {
+    const heart = document.createElement("div");
+    heart.className = "floating-heart";
+    heart.innerHTML = ["❤️", "💖", "💕", "💗", "😘"][Math.floor(Math.random()*5)];
+
+    heart.style.left = Math.random() * 100 + "vw";
+    heart.style.animationDuration = (4 + Math.random() * 4) + "s";
+
+    document.body.appendChild(heart);
+
+    setTimeout(() => heart.remove(), 8000);
+}
+
+setInterval(createHeart, 500);
+</script>
+
+</body>
+</html>
