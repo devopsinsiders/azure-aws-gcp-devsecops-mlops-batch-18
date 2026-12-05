@@ -1,0 +1,77 @@
+%%{init: {
+  'theme': 'base',
+  'themeVariables': {
+    'primaryColor': '#EFF6FF',
+    'primaryTextColor': '#0F172A',
+    'primaryBorderColor': '#2563EB',
+    'lineColor': '#475569',
+    'secondaryColor': '#F0FDF4',
+    'tertiaryColor': '#FFFBEB',
+    'fontFamily': 'Segoe UI, Inter, Arial, sans-serif',
+    'fontSize': '14px'
+  }
+}}%%
+flowchart TB
+    OP(["Operator / Cloud Engineer"])
+
+    subgraph AUTH["Authentication & Scope"]
+        AZLOGIN["Local az login Session<br/>(az account show)"]
+        SUBS["Target Subscriptions<br/>corp-dev-01 | corp-uat | corp-prod-01 (Protected)"]
+        AZLOGIN --> SUBS
+    end
+
+    subgraph PHASE1["Phase 1: Discovery & Extraction"]
+        EXTRACT["Extraction Engine<br/>(extract_unused.py)"]
+        ARM[("Azure Resource Manager<br/>Disks, IPs, NICs, NSGs,<br/>App Plans, Empty RGs")]
+        FILTER{"Exclusion & Lock Filter<br/>DoNotDelete Tags /<br/>CanNotDelete Locks"}
+        REPORT[("Unused Resource Report<br/>unused_resources_&lt;ts&gt;.csv<br/>Status: PENDING")]
+        SUBS --> EXTRACT
+        EXTRACT <--> ARM
+        EXTRACT --> FILTER
+        FILTER -- "Eligible / Flagged" --> REPORT
+    end
+
+    subgraph PHASE2["Phase 2: Human-in-the-Loop Approval"]
+        REVIEW["Reviewer / Change Owner<br/>Marks APPROVED or REJECTED"]
+        GATE{"ApprovalStatus == APPROVED?"}
+        SKIP_REJ["Retain Resource<br/>(PENDING / REJECTED)"]
+        REPORT --> REVIEW --> GATE
+        GATE -- "No" --> SKIP_REJ
+    end
+
+    subgraph PHASE3["Phase 3: Validation & Safe Deletion"]
+        CB{"Circuit Breaker<br/>Count &lt;= max_deletions_per_run?"}
+        TOCTOU{"Pre-Delete TOCTOU Check<br/>Still Unused &amp; Unlocked?"}
+        MODE{"Execution Mode"}
+        DRY["Dry-Run Preview<br/>(No Azure Mutation)"]
+        DEL["Dependency-Ordered Deletion<br/>NICs &rarr; IPs &rarr; NSGs &rarr; Disks &rarr; RGs"]
+        SKIP_CHG["Skip Item &amp; Log Warning<br/>(State Changed / Locked / 404)"]
+        AUDIT[("Immutable Audit Log<br/>deletion_audit_&lt;ts&gt;.jsonl")]
+
+        GATE -- "Yes" --> CB
+        CB -- "Pass" --> TOCTOU
+        TOCTOU -- "Changed / Locked" --> SKIP_CHG
+        TOCTOU -- "Verified Unused" --> MODE
+        MODE -- "--dry-run (Default)" --> DRY
+        MODE -- "--execute" --> DEL
+        DRY --> AUDIT
+        DEL --> AUDIT
+        SKIP_CHG --> AUDIT
+    end
+
+    OP --> AZLOGIN
+    OP -. "Reviews &amp; Approves" .-> REVIEW
+
+    classDef actor fill:#1E293B,stroke:#0F172A,color:#FFFFFF,font-weight:bold
+    classDef phase1 fill:#EFF6FF,stroke:#2563EB,color:#0F172A
+    classDef phase2 fill:#FFFBEB,stroke:#D97706,color:#0F172A
+    classDef phase3 fill:#ECFDF5,stroke:#059669,color:#0F172A
+    classDef warn fill:#FEF2F2,stroke:#DC2626,color:#7F1D1D
+    classDef store fill:#F8FAFC,stroke:#475569,color:#0F172A
+
+    class OP actor
+    class AZLOGIN,SUBS,EXTRACT,FILTER phase1
+    class REVIEW,GATE phase2
+    class CB,TOCTOU,MODE,DEL phase3
+    class SKIP_REJ,SKIP_CHG warn
+    class ARM,REPORT,DRY,AUDIT store

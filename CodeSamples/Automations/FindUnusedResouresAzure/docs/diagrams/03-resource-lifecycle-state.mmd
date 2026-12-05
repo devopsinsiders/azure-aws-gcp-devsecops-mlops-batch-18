@@ -1,0 +1,41 @@
+%%{init: {
+  'theme': 'base',
+  'themeVariables': {
+    'primaryColor': '#EFF6FF',
+    'primaryTextColor': '#0F172A',
+    'primaryBorderColor': '#2563EB',
+    'lineColor': '#475569',
+    'fontFamily': 'Segoe UI, Inter, Arial, sans-serif',
+    'fontSize': '14px'
+  }
+}}%%
+stateDiagram-v2
+    [*] --> DISCOVERED : Matched unused query
+
+    DISCOVERED --> EXCLUDED : DoNotDelete tag or Resource Lock
+    DISCOVERED --> PENDING : Eligible candidate written to CSV
+
+    EXCLUDED --> [*] : Retained safely
+
+    PENDING --> REJECTED : Reviewer marks REJECTED
+    PENDING --> APPROVED : Reviewer marks APPROVED
+
+    REJECTED --> [*] : Retained safely
+
+    state "Phase 3: Pre-Delete Validation" as PRE {
+        [*] --> CHECKING
+        CHECKING --> PRE_CHECK_FAILED : Re-attached, Locked, or 404 NotFound
+        CHECKING --> PRE_CHECK_PASSED : Still unused & unlocked
+    }
+
+    APPROVED --> PRE : Trigger delete_approved.py
+
+    PRE_CHECK_FAILED --> [*] : Logged as SKIPPED in audit
+
+    PRE_CHECK_PASSED --> DRY_RUN_LOGGED : Default (--dry-run)
+    PRE_CHECK_PASSED --> DELETED : --execute & ARM 200/202
+    PRE_CHECK_PASSED --> DELETE_FAILED : --execute & ARM error
+
+    DRY_RUN_LOGGED --> [*]
+    DELETED --> [*]
+    DELETE_FAILED --> [*]

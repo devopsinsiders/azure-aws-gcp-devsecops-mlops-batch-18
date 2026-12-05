@@ -1,0 +1,62 @@
+%%{init: {
+  'theme': 'base',
+  'themeVariables': {
+    'actorBkg': '#1E293B',
+    'actorTextColor': '#FFFFFF',
+    'actorBorder': '#0F172A',
+    'signalColor': '#334155',
+    'signalTextColor': '#0F172A',
+    'labelBoxBkgColor': '#EFF6FF',
+    'labelBoxBorderColor': '#2563EB',
+    'labelTextColor': '#0F172A',
+    'noteBkgColor': '#FFFBEB',
+    'noteBorderColor': '#D97706',
+    'noteTextColor': '#0F172A',
+    'fontFamily': 'Segoe UI, Inter, Arial, sans-serif',
+    'fontSize': '14px'
+  }
+}}%%
+sequenceDiagram
+    autonumber
+    actor Op as Operator / Reviewer
+    participant CLI as Automation CLI
+    participant Az as Local az login
+    participant ARM as Azure Resource Manager
+    participant Store as Reports & Audit Logs
+
+    Note over Op,Store: Phase 1 — Discovery & Extraction
+    Op->>CLI: Run extract_unused.py --config config.json
+    CLI->>Az: az account show (verify session)
+    Az-->>CLI: Active tenant & user (info@devopsinsiders.com)
+
+    loop For each enabled subscription
+        CLI->>Az: Query locks, disks, IPs, NICs, NSGs, App Plans, RGs
+        Az->>ARM: REST GET (Resource Queries)
+        ARM-->>Az: Resource JSON payloads
+        Az-->>CLI: Filtered unused candidates
+    end
+
+    CLI->>Store: Write unused_resources_<ts>.csv (ApprovalStatus=PENDING)
+    CLI-->>Op: Extraction summary & report path
+
+    Note over Op,Store: Phase 2 — Human-in-the-Loop Approval
+    Op->>Store: Review CSV & set ApprovalStatus = APPROVED / REJECTED
+
+    Note over Op,Store: Phase 3 — Validation, Dry-Run & Execution
+    Op->>CLI: Run delete_approved.py --report <csv> (Dry-Run default)
+    CLI->>Store: Load APPROVED rows & check circuit breaker
+    CLI->>Az: Re-verify resource state & locks (TOCTOU check)
+    Az->>ARM: az resource show / az lock list
+    ARM-->>Az: Current live state
+    Az-->>CLI: Verified unused & unlocked
+    CLI->>Store: Log DRY_RUN entries
+    CLI-->>Op: Dry-run preview complete
+
+    Op->>CLI: Run delete_approved.py --report <csv> --execute
+    loop In dependency order (NIC -> IP -> NSG -> Disk -> RG)
+        CLI->>Az: Execute az <type> delete --ids <id>
+        Az->>ARM: REST DELETE
+        ARM-->>Az: 200 / 202 Accepted
+        CLI->>Store: Append SUCCESS / SKIPPED / FAILED to deletion_audit_<ts>.jsonl
+    end
+    CLI-->>Op: Final execution & audit summary

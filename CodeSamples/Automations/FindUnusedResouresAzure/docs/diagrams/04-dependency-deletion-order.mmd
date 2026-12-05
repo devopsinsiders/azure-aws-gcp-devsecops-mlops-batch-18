@@ -1,0 +1,35 @@
+%%{init: {
+  'theme': 'base',
+  'themeVariables': {
+    'primaryColor': '#ECFDF5',
+    'primaryTextColor': '#0F172A',
+    'primaryBorderColor': '#059669',
+    'lineColor': '#334155',
+    'fontFamily': 'Segoe UI, Inter, Arial, sans-serif',
+    'fontSize': '14px'
+  }
+}}%%
+flowchart LR
+    START(["Approved Batch<br/>(Circuit Breaker Passed)"])
+
+    S1["1. Network Interfaces<br/>(az network nic delete)"]
+    S2["2. Public IPs<br/>(az network public-ip delete)"]
+    S3["3. Network Security Groups<br/>(az network nsg delete)"]
+    S4["4. Managed Disks<br/>(az disk delete --yes)"]
+    S5["5. Snapshots<br/>(az snapshot delete)"]
+    S6["6. App Service Plans<br/>(az appservice plan delete --yes)"]
+    S7["7. Empty Resource Groups<br/>(az group delete --yes)"]
+
+    AUDIT[("Audit Log<br/>deletion_audit_&lt;ts&gt;.jsonl")]
+
+    START --> S1 --> S2 --> S3 --> S4 --> S5 --> S6 --> S7 --> AUDIT
+
+    classDef start fill:#1E293B,stroke:#0F172A,color:#FFFFFF,font-weight:bold
+    classDef step fill:#EFF6FF,stroke:#2563EB,color:#0F172A
+    classDef finalStep fill:#ECFDF5,stroke:#059669,color:#0F172A,font-weight:bold
+    classDef store fill:#FFFBEB,stroke:#D97706,color:#0F172A
+
+    class START start
+    class S1,S2,S3,S4,S5,S6 step
+    class S7 finalStep
+    class AUDIT store
